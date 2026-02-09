@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Keuangan Harian</title>
+
+<style>
+  body {
+    font-family: "Segoe UI", Arial, sans-serif;
+    background: linear-gradient(135deg, #cfe9ff, #e6f3ff);
+    padding: 30px;
+  }
+
+  .container {
+    max-width: 1000px;
+    margin: auto;
+    background: white;
+    padding: 25px;
+    border-radius: 16px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+  }
+
+  h2 {
+    text-align: center;
+    color: #3b82f6;
+  }
+
+  .login {
+    max-width: 400px;
+    margin: auto;
+    text-align: center;
+  }
+
+  .summary {
+    display: flex;
+    gap: 15px;
+    margin: 20px 0;
+  }
+
+  .box {
+    flex: 1;
+    background: #eff6ff;
+    padding: 15px;
+    border-radius: 12px;
+    text-align: center;
+  }
+
+  .box h3 {
+    margin: 0;
+    color: #1e40af;
+  }
+
+  form {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  input {
+    padding: 10px;
+    border-radius: 10px;
+    border: 1px solid #cbd5e1;
+  }
+
+  button {
+    grid-column: span 2;
+    padding: 12px;
+    border-radius: 12px;
+    border: none;
+    background: #60a5fa;
+    color: white;
+    cursor: pointer;
+  }
+
+  button:hover {
+    background: #3b82f6;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+
+  th, td {
+    border: 1px solid #e5e7eb;
+    padding: 8px;
+    text-align: center;
+  }
+
+  th {
+    background: #dbeafe;
+  }
+
+  .logout {
+    background: #f87171;
+    margin-bottom: 15px;
+  }
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+  <!-- LOGIN -->
+  <div id="loginBox" class="login">
+    <h2>🔐 Masuk</h2>
+    <input type="text" id="username" placeholder="Masukkan Nama" required>
+    <button onclick="login()">Masuk</button>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div id="dashboard" style="display:none;">
+    <h2>📒 Keuangan <span id="userLabel"></span></h2>
+    <button class="logout" onclick="logout()">Logout</button>
+
+    <div class="summary">
+      <div class="box">
+        <h3>Pemasukan Bulan Ini</h3>
+        <p>Rp <span id="totalMasuk">0</span></p>
+      </div>
+      <div class="box">
+        <h3>Pengeluaran Bulan Ini</h3>
+        <p>Rp <span id="totalKeluar">0</span></p>
+      </div>
+      <div class="box">
+        <h3>Sisa (Saldo)</h3>
+        <p>Rp <span id="sisa">0</span></p>
+      </div>
+    </div>
+
+    <form id="uangForm">
+      <input type="date" id="tanggal" required>
+      <input type="time" id="jam" required>
+      <input type="number" id="pemasukan" placeholder="Pemasukan">
+      <input type="number" id="pengeluaran" placeholder="Pengeluaran">
+      <input type="text" id="catatan" placeholder="Catatan">
+      <button type="submit">Simpan</button>
+    </form>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Tanggal</th>
+          <th>Jam</th>
+          <th>Pemasukan</th>
+          <th>Pengeluaran</th>
+          <th>Catatan</th>
+        </tr>
+      </thead>
+      <tbody id="dataTable"></tbody>
+    </table>
+  </div>
+
+</div>
+
+<script>
+  let currentUser = localStorage.getItem("currentUser");
+  let dataUang = [];
+
+  function rupiah(n) {
+    return n.toLocaleString("id-ID");
+  }
+
+  function login() {
+    const name = document.getElementById("username").value.trim();
+    if (!name) return alert("Nama harus diisi");
+
+    currentUser = name;
+    localStorage.setItem("currentUser", name);
+    initUser();
+  }
+
+  function logout() {
+    localStorage.removeItem("currentUser");
+    location.reload();
+  }
+
+  function initUser() {
+    document.getElementById("loginBox").style.display = "none";
+    document.getElementById("dashboard").style.display = "block";
+    document.getElementById("userLabel").textContent = currentUser;
+
+    dataUang = JSON.parse(localStorage.getItem("uang_" + currentUser)) || [];
+    render();
+  }
+
+  function render() {
+    const table = document.getElementById("dataTable");
+    table.innerHTML = "";
+
+    let masukBulan = 0, keluarBulan = 0;
+    let masukAll = 0, keluarAll = 0;
+    const bulanIni = new Date().toISOString().slice(0,7);
+
+    dataUang.forEach(d => {
+      masukAll += d.pemasukan;
+      keluarAll += d.pengeluaran;
+
+      if (d.tanggal.startsWith(bulanIni)) {
+        masukBulan += d.pemasukan;
+        keluarBulan += d.pengeluaran;
+      }
+
+      table.innerHTML += `
+        <tr>
+          <td>${d.tanggal}</td>
+          <td>${d.jam}</td>
+          <td>Rp ${rupiah(d.pemasukan)}</td>
+          <td>Rp ${rupiah(d.pengeluaran)}</td>
+          <td>${d.catatan}</td>
+        </tr>`;
+    });
+
+    document.getElementById("totalMasuk").textContent = rupiah(masukBulan);
+    document.getElementById("totalKeluar").textContent = rupiah(keluarBulan);
+    document.getElementById("sisa").textContent = rupiah(masukAll - keluarAll);
+  }
+
+  document.getElementById("uangForm").addEventListener("submit", e => {
+    e.preventDefault();
+
+    dataUang.push({
+      tanggal: tanggal.value,
+      jam: jam.value,
+      pemasukan: Number(pemasukan.value) || 0,
+      pengeluaran: Number(pengeluaran.value) || 0,
+      catatan: catatan.value
+    });
+
+    localStorage.setItem("uang_" + currentUser, JSON.stringify(dataUang));
+    e.target.reset();
+    render();
+  });
+
+  if (currentUser) initUser();
+</script>
+
+</body>
+</html>
